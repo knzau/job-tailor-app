@@ -13,6 +13,23 @@ const downloadSchema = z.object({
   text: z.string().min(1, "Text content is required to download"),
 });
 
+// confirmedSkills arrives via multipart form-data, so it is a JSON-encoded
+// string (or absent). Parse defensively into a clean, capped string[].
+function parseConfirmedSkills(raw: unknown): string[] {
+  if (typeof raw !== "string" || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((s): s is string => typeof s === "string")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0)
+      .slice(0, 30);
+  } catch {
+    return [];
+  }
+}
+
 export class ApplicationController {
   private readonly tailorUseCase: TailorApplication;
   private readonly getHistoryUseCase: GetUserHistory;
@@ -41,6 +58,7 @@ export class ApplicationController {
 
       const jobDescription = (req.body.job || "").trim();
       const language = (req.body.language || "English").trim();
+      const confirmedSkills = parseConfirmedSkills(req.body.confirmedSkills);
 
       if (!jobDescription) {
         return res.status(400).json({ error: "Please paste the job description or link." });
@@ -56,6 +74,7 @@ export class ApplicationController {
         cvBuffer: req.file.buffer,
         cvFileName: req.file.originalname,
         language,
+        confirmedSkills,
       });
 
       return res.status(201).json({

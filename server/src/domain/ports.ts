@@ -28,7 +28,13 @@ export interface ILLMService {
   tailorCvAndCoverLetter(
     jobText: string,
     cvText: string,
-    language?: string
+    language?: string,
+    /**
+     * Skills the candidate has explicitly confirmed they genuinely have (e.g. by
+     * selecting them from the missing-skills list). Treated as user-attested
+     * facts and woven into the CV, not fabricated.
+     */
+    confirmedSkills?: string[]
   ): Promise<TailorResult>;
 }
 

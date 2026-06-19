@@ -18,11 +18,14 @@ export class GeminiLLMService implements ILLMService {
   async tailorCvAndCoverLetter(
     jobText: string,
     cvText: string,
-    language = "English"
+    language = "English",
+    confirmedSkills: string[] = []
   ): Promise<TailorResult> {
     if (!this.baseUrl || !this.model || !this.apiKey) {
       throw new Error("LLM Service configuration is incomplete. Check LLM_BASE_URL, LLM_MODEL, and LLM_API_KEY in your .env file.");
     }
+
+    const cleanConfirmedSkills = toStringList(confirmedSkills);
 
     const system = [
       "You help tailor job applications. The candidate's CV is the ONLY source of",
@@ -39,7 +42,12 @@ export class GeminiLLMService implements ILLMService {
       "3. Keep ALL real skills from the CV, including skills the job does not ask",
       "   for. Do not drop genuine experience to make the CV look more focused.",
       "4. Never add a skill or requirement that is not supported by the CV, not",
-      "   even one the job demands.",
+      "   even one the job demands. The ONLY exception is the",
+      "   CANDIDATE-CONFIRMED SKILLS list (if present): the candidate has",
+      "   personally attested to those, so treat them as true and weave them in.",
+      "   Even then, never fabricate years, metrics, employers, or projects for",
+      "   them — add the skill itself (e.g. under CORE SKILLS) without inventing",
+      "   surrounding history.",
       "",
       "You only reorder and reword facts already present in the CV, mirroring the",
       "job's wording where the CV genuinely supports it. Lead with measurable",
@@ -47,17 +55,27 @@ export class GeminiLLMService implements ILLMService {
       "against the job, so it must be honest about gaps.",
     ].join("\n");
 
+    const confirmedBlock = cleanConfirmedSkills.length
+      ? `
+CANDIDATE-CONFIRMED SKILLS (the candidate personally attests they genuinely have
+these — treat as true, weave them into the tailored CV without inventing years or
+metrics, and count them as matched, not missing):
+${cleanConfirmedSkills.map((s) => `- ${s}`).join("\n")}
+`
+      : "";
+
     const user = `
 JOB POSTING:
 """${jobText}"""
 
-CANDIDATE CV (source of truth — do not add or change anything not found here):
+CANDIDATE CV (source of truth — do not add or change anything not found here, except
+the CANDIDATE-CONFIRMED SKILLS below):
 """${cvText}"""
-
+${confirmedBlock}
 LANGUAGE FOR OUTPUT: ${language}
 
-Analyze the ORIGINAL CV (not your tailored version) against the job posting, then
-tailor the documents under the HARD RULES.
+Analyze the ORIGINAL CV (plus any candidate-confirmed skills) against the job
+posting, then tailor the documents under the HARD RULES.
 
 Return ONLY valid minified JSON with exactly these keys, no markdown fences:
 {

@@ -11,6 +11,8 @@ export interface TailorApplicationInput {
   cvBuffer: Buffer;
   cvFileName: string;
   language?: string;
+  /** Skills the candidate confirmed they have, to be honestly added to the CV. */
+  confirmedSkills?: string[];
 }
 
 export class TailorApplication {
@@ -39,7 +41,8 @@ export class TailorApplication {
     } = await this.llmService.tailorCvAndCoverLetter(
       input.jobDescription,
       originalCvText,
-      input.language
+      input.language,
+      input.confirmedSkills
     );
 
     const application = new Application(

@@ -37,8 +37,7 @@ export default function GenerateCV() {
 		}
 	};
 
-	const handleSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
+	const runGenerate = async (confirmedSkills: string[] = []) => {
 		if (!formData.job || !formData.cv) {
 			setError("Please provide both job description and CV");
 			return;
@@ -52,6 +51,9 @@ export default function GenerateCV() {
 			fd.append("job", formData.job);
 			fd.append("cv", formData.cv);
 			fd.append("language", formData.language);
+			if (confirmedSkills.length > 0) {
+				fd.append("confirmedSkills", JSON.stringify(confirmedSkills));
+			}
 
 			const res = await fetch("/api/generate", {
 				method: "POST",
@@ -68,6 +70,11 @@ export default function GenerateCV() {
 		} finally {
 			setLoading(false);
 		}
+	};
+
+	const handleSubmit = (e: React.FormEvent) => {
+		e.preventDefault();
+		runGenerate();
 	};
 
 	const handleDownload = async (type: "cv" | "cover_letter") => {
@@ -254,6 +261,8 @@ export default function GenerateCV() {
 							fitScore={result.fitScore}
 							matchedSkills={result.matchedSkills}
 							missingSkills={result.missingSkills}
+							isRegenerating={isLoading}
+							onRegenerate={runGenerate}
 						/>
 					</div>
 				)}

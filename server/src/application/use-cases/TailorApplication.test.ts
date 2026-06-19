@@ -58,6 +58,7 @@ describe("TailorApplication Use Case", () => {
       cvBuffer: Buffer.from("dummy pdf buffer"),
       cvFileName: "cv.pdf",
       language: "Spanish",
+      confirmedSkills: ["GraphQL"],
     };
 
     // 2. Act
@@ -71,7 +72,8 @@ describe("TailorApplication Use Case", () => {
     expect(mockLlmService.tailorCvAndCoverLetter).toHaveBeenCalledWith(
       input.jobDescription,
       "Parsed CV text content",
-      "Spanish"
+      "Spanish",
+      ["GraphQL"]
     );
     expect(mockAppRepository.save).toHaveBeenCalled();
     expect(result.id).toBe("app-uuid-1234");
