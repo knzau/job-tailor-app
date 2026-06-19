@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CV & Cover Letter Tailor</title>
+<style>
+  :root {
+    --accent: #1f4e79; --accent-2: #2b6cb0;
+    --bg: #f7f7f5; --card: #ffffff; --border: #e2e0db;
+    --text: #1f2328; --muted: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  header { background: var(--accent); color: #fff; padding: 28px 20px; text-align: center; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0; opacity: .85; font-size: 14px; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 60px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+  label { display: block; font-weight: 600; margin: 0 0 6px; font-size: 14px; }
+  .hint { color: var(--muted); font-size: 12px; font-weight: 400; }
+  textarea, input[type=file], select {
+    width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+    font: inherit; background: #fff;
+  }
+  textarea { min-height: 130px; resize: vertical; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+  .row > div { flex: 1; min-width: 180px; }
+  button {
+    background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+    padding: 12px 20px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button:hover { background: var(--accent-2); }
+  button:disabled { opacity: .6; cursor: default; }
+  .btn-light { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+  .results { display: none; }
+  .results.show { display: block; }
+  .result-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .result-head h2 { font-size: 16px; margin: 0; }
+  pre {
+    white-space: pre-wrap; word-wrap: break-word; background: #fafafa;
+    border: 1px solid var(--border); border-radius: 8px; padding: 14px; font: inherit; margin: 0;
+  }
+  .status { font-size: 14px; color: var(--muted); margin-top: 10px; min-height: 20px; }
+  .error { color: #c0392b; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #ccc; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 30px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>CV &amp; Cover Letter Tailor</h1>
+    <p>Paste a job, upload your CV, get a tailored CV + cover letter as Word files.</p>
+  </header>
+
+  <main>
+    <form id="form" class="card">
+      <div style="margin-bottom:16px;">
+        <label for="job">Job <span class="hint">— paste the job link or the full description</span></label>
+        <textarea id="job" name="job" placeholder="Paste the job link OR the full job description here..."></textarea>
+      </div>
+
+      <div class="row" style="margin-bottom:16px;">
+        <div>
+          <label for="cv">Your CV <span class="hint">— PDF, DOCX, TXT or MD (max 5 MB)</span></label>
+          <input type="file" id="cv" name="cv" accept=".pdf,.docx,.txt,.md" />
+        </div>
+        <div style="flex:0 0 160px;">
+          <label for="language">Language</label>
+          <select id="language" name="language">
+            <option>English</option>
+            <option>Portuguese</option>
+            <option>Spanish</option>
+            <option>French</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" id="go">Generate documents</button>
+      <div class="status" id="status"></div>
+    </form>
+
+    <section class="card results" id="cvResult">
+      <div class="result-head">
+        <h2>Tailored CV</h2>
+        <button class="btn-light" type="button" data-dl="cv">Download .docx</button>
+      </div>
+      <pre id="cvText"></pre>
+    </section>
+
+    <section class="card results" id="clResult">
+      <div class="result-head">
+        <h2>Cover Letter</h2>
+        <button class="btn-light" type="button" data-dl="cover_letter">Download .docx</button>
+      </div>
+      <pre id="clText"></pre>
+    </section>
+  </main>
+
+  <footer>Always review the output before sending. The tool reorders facts from your CV — it should never invent any.</footer>
+
+<script>
+  const form = document.getElementById("form");
+  const statusEl = document.getElementById("status");
+  const go = document.getElementById("go");
+  const cvResult = document.getElementById("cvResult");
+  const clResult = document.getElementById("clResult");
+  const cvText = document.getElementById("cvText");
+  const clText = document.getElementById("clText");
+
+  let last = { cv: "", cover_letter: "" };
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    statusEl.className = "status";
+    statusEl.innerHTML = '<span class="spinner"></span> Generating… this can take 10–30 seconds.';
+    go.disabled = true;
+    cvResult.classList.remove("show");
+    clResult.classList.remove("show");
+
+    try {
+      const fd = new FormData(form);
+      const res = await fetch("/api/generate", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed.");
+
+      last = data;
+      cvText.textContent = data.cv || "(empty)";
+      clText.textContent = data.cover_letter || "(empty)";
+      cvResult.classList.add("show");
+      clResult.classList.add("show");
+      statusEl.textContent = "Done. Review, then download.";
+    } catch (err) {
+      statusEl.className = "status error";
+      statusEl.textContent = err.message;
+    } finally {
+      go.disabled = false;
+    }
+  });
+
+  document.querySelectorAll("[data-dl]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const type = btn.getAttribute("data-dl");
+      const text = type === "cover_letter" ? last.cover_letter : last.cv;
+      if (!text) return;
+      const res = await fetch("/api/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type, text }),
+      });
+      if (!res.ok) { alert("Download failed."); return; }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = type === "cover_letter" ? "Cover-Letter.docx" : "Tailored-CV.docx";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  });
+</script>
+</body>
+</html>

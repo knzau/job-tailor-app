@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  Cohere 2026 design system (see DESIGN.md)
+  Stark white editorial canvas, near-black UI, deep-green product bands,
+  monospaced-feeling display type over precise Unica77-style UI text.
+  Semantic tokens are HSL triples so shadcn `hsl(var(--x))` usage keeps working.
+*/
+@layer base {
+  :root {
+    --background: 0 0% 100%; /* canvas #ffffff */
+    --foreground: 0 0% 13%; /* ink #212121 */
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 13%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 13%;
+    --primary: 240 10% 10%; /* near-black #17171c */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 43 16% 92%; /* soft-stone #eeece7 */
+    --secondary-foreground: 0 0% 13%;
+    --muted: 43 16% 92%; /* soft-stone */
+    --muted-foreground: 0 0% 38%; /* body-muted #616161 */
+    --accent: 43 16% 92%; /* soft-stone hover surface */
+    --accent-foreground: 0 0% 13%;
+    --destructive: 0 100% 35%; /* error #b30000 */
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 7% 86%; /* hairline #d9d9dd */
+    --input: 240 7% 86%;
+    --ring: 227 75% 60%; /* focus-blue #4c6ee6 */
+    --radius: 16px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+}
+
+@layer components {
+  /* Uppercase technical marker used for section/category labels (CohereMono spirit) */
+  .mono-label {
+    @apply font-mono uppercase;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+}
